@@ -47,11 +47,20 @@ export default function App() {
       setError("Enter an amount above 0 and a date.");
       return;
     }
-    setExpenses([{ ...draft, amount, id: Date.now() }, ...expenses]);
+    const item = { ...draft, amount, id: draft.id ?? Date.now() };
+setExpenses(draft.id
+  ? expenses.map((x) => (x.id === draft.id ? item : x))
+  : [item, ...expenses]);
     setDraft(null);
     setText("");
     setError("");
   }
+
+function deleteExpense(id) {
+  if (!window.confirm("Delete this expense?")) return;
+  setExpenses(expenses.filter((x) => x.id !== id));
+  if (draft?.id === id) setDraft(null);
+}
 
   const change = (e) => setDraft({ ...draft, [e.target.name]: e.target.value });
 
@@ -93,8 +102,10 @@ export default function App() {
       <ul>
         {expenses.map((x) => (
           <li key={x.id}>
-            {x.date} · {x.category} · {x.description} · ₹{x.amount}
-          </li>
+  {x.date} · {x.category} · {x.description} · ₹{x.amount}
+  <button onClick={() => setDraft(x)}>Edit</button>
+  <button onClick={() => deleteExpense(x.id)}>Delete</button>
+</li>
         ))}
       </ul>
     </main>
