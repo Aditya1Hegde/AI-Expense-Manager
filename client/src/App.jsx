@@ -20,6 +20,7 @@ export default function App() {
   const [error, setError] = useState("");
   const [expenses, setExpenses] = useState(loadExpenses);
   const [budget, setBudget] = useState(() => localStorage.getItem("budget") ?? "");
+  const [insights, setInsights] = useState(null);
 
   useEffect(() => {
     localStorage.setItem(KEY, JSON.stringify(expenses));
@@ -41,6 +42,24 @@ export default function App() {
       setError(err.message);
     }
   }
+
+  async function fetchInsights() {
+  setError("");
+  setInsights(null);
+  const key = JSON.stringify([expenses, budget]);
+  try {
+    const res = await fetch(`${API}/api/insights`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ expenses, budget }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    setInsights({ ...data, key });
+  } catch (err) {
+    setError(err.message);
+  }
+}
 
   function saveExpense() {
     const amount = Number(draft.amount);
@@ -127,6 +146,16 @@ const rupees = (n) => "₹" + n.toLocaleString("en-IN");
     <li key={category}>{category}: {rupees(sum)}</li>
   ))}
 </ul>
+
+<button onClick={fetchInsights}>Get AI insights</button>
+{insights?.key === JSON.stringify([expenses, budget]) && (
+  <section>
+    <p>{insights.summary}</p>
+    <ul>
+      {insights.tips.map((tip) => <li key={tip}>{tip}</li>)}
+    </ul>
+  </section>
+)}
 
       <h2>Your expenses</h2>
       {expenses.length === 0 && <p>No expenses saved yet.</p>}
