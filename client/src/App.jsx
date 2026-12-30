@@ -1,13 +1,28 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 const API = "http://localhost:3001";
+const KEY = "expenses";
 const CATEGORIES = ["Food", "Travel", "Rent", "Bills", "Shopping",
   "Education", "Health", "Entertainment", "Other"];
+
+function loadExpenses() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY));
+    return Array.isArray(saved) ? saved : [];
+  } catch {
+    return [];
+  }
+}
 
 export default function App() {
   const [text, setText] = useState("");
   const [draft, setDraft] = useState(null);
   const [error, setError] = useState("");
+  const [expenses, setExpenses] = useState(loadExpenses);
+
+  useEffect(() => {
+    localStorage.setItem(KEY, JSON.stringify(expenses));
+  }, [expenses]);
 
   async function readExpense() {
     setError("");
@@ -24,6 +39,18 @@ export default function App() {
     } catch (err) {
       setError(err.message);
     }
+  }
+
+  function saveExpense() {
+    const amount = Number(draft.amount);
+    if (!(amount > 0) || !draft.date) {
+      setError("Enter an amount above 0 and a date.");
+      return;
+    }
+    setExpenses([{ ...draft, amount, id: Date.now() }, ...expenses]);
+    setDraft(null);
+    setText("");
+    setError("");
   }
 
   const change = (e) => setDraft({ ...draft, [e.target.name]: e.target.value });
@@ -57,8 +84,19 @@ export default function App() {
           <label>Description
             <input name="description" value={draft.description} onChange={change} />
           </label>
+          <button onClick={saveExpense}>Save expense</button>
         </section>
       )}
+
+      <h2>Your expenses</h2>
+      {expenses.length === 0 && <p>No expenses saved yet.</p>}
+      <ul>
+        {expenses.map((x) => (
+          <li key={x.id}>
+            {x.date} · {x.category} · {x.description} · ₹{x.amount}
+          </li>
+        ))}
+      </ul>
     </main>
   );
 }
