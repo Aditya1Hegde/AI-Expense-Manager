@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import { parseExpense } from "./parseExpense.js";
 
 const app = express();
 app.use(cors());
