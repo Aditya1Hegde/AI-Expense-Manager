@@ -19,6 +19,7 @@ export default function App() {
   const [draft, setDraft] = useState(null);
   const [error, setError] = useState("");
   const [expenses, setExpenses] = useState(loadExpenses);
+  const [budget, setBudget] = useState(() => localStorage.getItem("budget") ?? "");
 
   useEffect(() => {
     localStorage.setItem(KEY, JSON.stringify(expenses));
@@ -64,6 +65,21 @@ function deleteExpense(id) {
 
   const change = (e) => setDraft({ ...draft, [e.target.name]: e.target.value });
 
+  useEffect(() => {
+  localStorage.setItem("budget", budget);
+}, [budget]);
+
+const month = new Date().toLocaleDateString("en-CA").slice(0, 7);
+const totals = {};
+let total = 0;
+for (const x of expenses) {
+  if (!x.date.startsWith(month)) continue;
+  totals[x.category] = (totals[x.category] ?? 0) + x.amount;
+  total += x.amount;
+}
+const left = Number(budget) - total;
+const rupees = (n) => "₹" + n.toLocaleString("en-IN");
+
   return (
     <main>
       <h1>AI Expense Manager</h1>
@@ -96,6 +112,21 @@ function deleteExpense(id) {
           <button onClick={saveExpense}>Save expense</button>
         </section>
       )}
+
+<h2>This month</h2>
+<label>Monthly budget (optional)
+  <input type="number" min="0" value={budget}
+    onChange={(e) => setBudget(e.target.value)} />
+</label>
+<p>Spent: {rupees(total)}</p>
+{Number(budget) > 0 && (
+  <p>{left >= 0 ? `Left: ${rupees(left)}` : `Over budget by ${rupees(-left)}`}</p>
+)}
+<ul>
+  {Object.entries(totals).map(([category, sum]) => (
+    <li key={category}>{category}: {rupees(sum)}</li>
+  ))}
+</ul>
 
       <h2>Your expenses</h2>
       {expenses.length === 0 && <p>No expenses saved yet.</p>}
