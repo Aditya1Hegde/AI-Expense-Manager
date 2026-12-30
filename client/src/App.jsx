@@ -14,22 +14,7 @@ function loadExpenses() {
   }
 }
 
-export default function App() {
-  const [text, setText] = useState("");
-  const [draft, setDraft] = useState(null);
-  const [error, setError] = useState("");
-  const [expenses, setExpenses] = useState(loadExpenses);
-  const [budget, setBudget] = useState(() => localStorage.getItem("budget") ?? "");
-  const [insights, setInsights] = useState(null);
-  const [reading, setReading] = useState(false);
-  const [advising, setAdvising] = useState(false);
-  const [insightError, setInsightError] = useState("");
-
-  useEffect(() => {
-    localStorage.setItem(KEY, JSON.stringify(expenses));
-  }, [expenses]);
-
-  async function postJSON(path, body) {
+async function postJSON(path, body) {
   let res;
   try {
     res = await fetch(`${API}${path}`, {
@@ -45,33 +30,54 @@ export default function App() {
   return data;
 }
 
-async function readExpense() {
-  setError("");
-  setDraft(null);
-  setReading(true);
-  try {
-    setDraft(await postJSON("/api/parse", { text }));
-  } catch (err) {
-    setError(err.message);
-  } finally {
-    setReading(false);
-  }
-}
+const rupees = (n) => "₹" + n.toLocaleString("en-IN");
 
-async function fetchInsights() {
-  setInsightError("");
-  setInsights(null);
-  setAdvising(true);
-  const key = JSON.stringify([expenses, budget]);
-  try {
-    const data = await postJSON("/api/insights", { expenses, budget });
-    setInsights({ ...data, key });
-  } catch (err) {
-    setInsightError(err.message);
-  } finally {
-    setAdvising(false);
+export default function App() {
+  const [text, setText] = useState("");
+  const [draft, setDraft] = useState(null);
+  const [error, setError] = useState("");
+  const [expenses, setExpenses] = useState(loadExpenses);
+  const [budget, setBudget] = useState(() => localStorage.getItem("budget") ?? "");
+  const [insights, setInsights] = useState(null);
+  const [reading, setReading] = useState(false);
+  const [advising, setAdvising] = useState(false);
+  const [insightError, setInsightError] = useState("");
+
+  useEffect(() => {
+    localStorage.setItem(KEY, JSON.stringify(expenses));
+  }, [expenses]);
+
+  useEffect(() => {
+    localStorage.setItem("budget", budget);
+  }, [budget]);
+
+  async function readExpense() {
+    setError("");
+    setDraft(null);
+    setReading(true);
+    try {
+      setDraft(await postJSON("/api/parse", { text }));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setReading(false);
+    }
   }
-}
+
+  async function fetchInsights() {
+    setInsightError("");
+    setInsights(null);
+    setAdvising(true);
+    const key = JSON.stringify([expenses, budget]);
+    try {
+      const data = await postJSON("/api/insights", { expenses, budget });
+      setInsights({ ...data, key });
+    } catch (err) {
+      setInsightError(err.message);
+    } finally {
+      setAdvising(false);
+    }
+  }
 
   function saveExpense() {
     const amount = Number(draft.amount);
@@ -80,36 +86,31 @@ async function fetchInsights() {
       return;
     }
     const item = { ...draft, amount, id: draft.id ?? Date.now() };
-setExpenses(draft.id
-  ? expenses.map((x) => (x.id === draft.id ? item : x))
-  : [item, ...expenses]);
+    setExpenses(draft.id
+      ? expenses.map((x) => (x.id === draft.id ? item : x))
+      : [item, ...expenses]);
     setDraft(null);
     setText("");
     setError("");
   }
 
-function deleteExpense(id) {
-  if (!window.confirm("Delete this expense?")) return;
-  setExpenses(expenses.filter((x) => x.id !== id));
-  if (draft?.id === id) setDraft(null);
-}
+  function deleteExpense(id) {
+    if (!window.confirm("Delete this expense?")) return;
+    setExpenses(expenses.filter((x) => x.id !== id));
+    if (draft?.id === id) setDraft(null);
+  }
 
   const change = (e) => setDraft({ ...draft, [e.target.name]: e.target.value });
 
-  useEffect(() => {
-  localStorage.setItem("budget", budget);
-}, [budget]);
-
-const month = new Date().toLocaleDateString("en-CA").slice(0, 7);
-const totals = {};
-let total = 0;
-for (const x of expenses) {
-  if (!x.date.startsWith(month)) continue;
-  totals[x.category] = (totals[x.category] ?? 0) + x.amount;
-  total += x.amount;
-}
-const left = Number(budget) - total;
-const rupees = (n) => "₹" + n.toLocaleString("en-IN");
+  const month = new Date().toLocaleDateString("en-CA").slice(0, 7);
+  const totals = {};
+  let total = 0;
+  for (const x of expenses) {
+    if (!x.date.startsWith(month)) continue;
+    totals[x.category] = (totals[x.category] ?? 0) + x.amount;
+    total += x.amount;
+  }
+  const left = Number(budget) - total;
 
   return (
     <main>
@@ -121,8 +122,8 @@ const rupees = (n) => "₹" + n.toLocaleString("en-IN");
         maxLength={300}
       />
       <button onClick={readExpense} disabled={reading}>
-  {reading ? "Reading..." : "Read expense"}
-</button>
+        {reading ? "Reading..." : "Read expense"}
+      </button>
       {error && <p role="alert">{error}</p>}
 
       {draft && (
@@ -142,47 +143,47 @@ const rupees = (n) => "₹" + n.toLocaleString("en-IN");
           <label>Description
             <input name="description" value={draft.description} onChange={change} />
           </label>
-          <button onClick={fetchInsights} disabled={advising}>
-  {advising ? "Thinking..." : "Get AI insights"}
-</button>
-{insightError && <p role="alert">{insightError}</p>}
+          <button onClick={saveExpense}>Save expense</button>
         </section>
       )}
 
-<h2>This month</h2>
-<label>Monthly budget (optional)
-  <input type="number" min="0" value={budget}
-    onChange={(e) => setBudget(e.target.value)} />
-</label>
-<p>Spent: {rupees(total)}</p>
-{Number(budget) > 0 && (
-  <p>{left >= 0 ? `Left: ${rupees(left)}` : `Over budget by ${rupees(-left)}`}</p>
-)}
-<ul>
-  {Object.entries(totals).map(([category, sum]) => (
-    <li key={category}>{category}: {rupees(sum)}</li>
-  ))}
-</ul>
+      <h2>This month</h2>
+      <label>Monthly budget (optional)
+        <input type="number" min="0" value={budget}
+          onChange={(e) => setBudget(e.target.value)} />
+      </label>
+      <p>Spent: {rupees(total)}</p>
+      {Number(budget) > 0 && (
+        <p>{left >= 0 ? `Left: ${rupees(left)}` : `Over budget by ${rupees(-left)}`}</p>
+      )}
+      <ul>
+        {Object.entries(totals).map(([category, sum]) => (
+          <li key={category}>{category}: {rupees(sum)}</li>
+        ))}
+      </ul>
 
-<button onClick={fetchInsights}>Get AI insights</button>
-{insights?.key === JSON.stringify([expenses, budget]) && (
-  <section>
-    <p>{insights.summary}</p>
-    <ul>
-      {insights.tips.map((tip) => <li key={tip}>{tip}</li>)}
-    </ul>
-  </section>
-)}
+      <button onClick={fetchInsights} disabled={advising}>
+        {advising ? "Thinking..." : "Get AI insights"}
+      </button>
+      {insightError && <p role="alert">{insightError}</p>}
+      {insights?.key === JSON.stringify([expenses, budget]) && (
+        <section>
+          <p>{insights.summary}</p>
+          <ul>
+            {insights.tips.map((tip) => <li key={tip}>{tip}</li>)}
+          </ul>
+        </section>
+      )}
 
       <h2>Your expenses</h2>
       {expenses.length === 0 && <p>No expenses saved yet.</p>}
       <ul>
         {expenses.map((x) => (
           <li key={x.id}>
-  {x.date} · {x.category} · {x.description} · ₹{x.amount}
-  <button onClick={() => setDraft(x)}>Edit</button>
-  <button onClick={() => deleteExpense(x.id)}>Delete</button>
-</li>
+            {x.date} · {x.category} · {x.description} · {rupees(x.amount)}
+            <button onClick={() => setDraft(x)}>Edit</button>
+            <button onClick={() => deleteExpense(x.id)}>Delete</button>
+          </li>
         ))}
       </ul>
     </main>
