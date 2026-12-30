@@ -21,43 +21,55 @@ export default function App() {
   const [expenses, setExpenses] = useState(loadExpenses);
   const [budget, setBudget] = useState(() => localStorage.getItem("budget") ?? "");
   const [insights, setInsights] = useState(null);
+  const [reading, setReading] = useState(false);
+  const [advising, setAdvising] = useState(false);
+  const [insightError, setInsightError] = useState("");
 
   useEffect(() => {
     localStorage.setItem(KEY, JSON.stringify(expenses));
   }, [expenses]);
 
-  async function readExpense() {
-    setError("");
-    setDraft(null);
-    try {
-      const res = await fetch(`${API}/api/parse`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
-      setDraft(data);
-    } catch (err) {
-      setError(err.message);
-    }
-  }
-
-  async function fetchInsights() {
-  setError("");
-  setInsights(null);
-  const key = JSON.stringify([expenses, budget]);
+  async function postJSON(path, body) {
+  let res;
   try {
-    const res = await fetch(`${API}/api/insights`, {
+    res = await fetch(`${API}${path}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ expenses, budget }),
+      body: JSON.stringify(body),
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error);
-    setInsights({ ...data, key });
+  } catch {
+    throw new Error("Cannot reach the server. Check that it is running.");
+  }
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error);
+  return data;
+}
+
+async function readExpense() {
+  setError("");
+  setDraft(null);
+  setReading(true);
+  try {
+    setDraft(await postJSON("/api/parse", { text }));
   } catch (err) {
     setError(err.message);
+  } finally {
+    setReading(false);
+  }
+}
+
+async function fetchInsights() {
+  setInsightError("");
+  setInsights(null);
+  setAdvising(true);
+  const key = JSON.stringify([expenses, budget]);
+  try {
+    const data = await postJSON("/api/insights", { expenses, budget });
+    setInsights({ ...data, key });
+  } catch (err) {
+    setInsightError(err.message);
+  } finally {
+    setAdvising(false);
   }
 }
 
@@ -108,7 +120,9 @@ const rupees = (n) => "₹" + n.toLocaleString("en-IN");
         placeholder="e.g. paid 450 for uber yesterday"
         maxLength={300}
       />
-      <button onClick={readExpense}>Read expense</button>
+      <button onClick={readExpense} disabled={reading}>
+  {reading ? "Reading..." : "Read expense"}
+</button>
       {error && <p role="alert">{error}</p>}
 
       {draft && (
@@ -128,7 +142,10 @@ const rupees = (n) => "₹" + n.toLocaleString("en-IN");
           <label>Description
             <input name="description" value={draft.description} onChange={change} />
           </label>
-          <button onClick={saveExpense}>Save expense</button>
+          <button onClick={fetchInsights} disabled={advising}>
+  {advising ? "Thinking..." : "Get AI insights"}
+</button>
+{insightError && <p role="alert">{insightError}</p>}
         </section>
       )}
 

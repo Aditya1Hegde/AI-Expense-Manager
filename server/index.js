@@ -3,6 +3,15 @@ import cors from "cors";
 import { parseExpense } from "./parseExpense.js";
 import { getInsights } from "./insights.js";
 
+function sendError(res, err, fallback) {
+  console.error(err);
+  if (err.status === 422) return res.status(422).json({ error: err.message });
+  if (err.status === 503 || err.status === 429) {
+    return res.status(err.status).json({ error: "The AI is busy or over its limit. Try again shortly." });
+  }
+  res.status(500).json({ error: fallback });
+}
+
 const app = express();
 app.use(cors());
 app.use(express.json());
@@ -17,9 +26,7 @@ app.post("/api/parse", async (req, res) => {
   try {
     res.json(await parseExpense(text.trim()));
   } catch (err) {
-    console.error(err);
-    const message = err.status === 422 ? err.message : "Could not read that expense. Try again.";
-    res.status(err.status === 422 ? 422 : 500).json({ error: message });
+    sendError(res, err, "Could not read that expense. Try again.");
   }
 });
 
@@ -31,9 +38,7 @@ app.post("/api/insights", async (req, res) => {
   try {
     res.json(await getInsights(expenses, budget));
   } catch (err) {
-    console.error(err);
-    const message = err.status === 422 ? err.message : "Could not get insights. Try again.";
-    res.status(err.status === 422 ? 422 : 500).json({ error: message });
+    sendError(res, err, "Could not get insights. Try again.");
   }
 });
 
