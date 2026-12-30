@@ -33,15 +33,16 @@ export async function getInsights(expenses, budget) {
   const response = await ai.models.generateContent({
     model: MODEL,
     contents: JSON.stringify({
-  totals,
-  total,
-  budget: limit,
-  leftToSpend: limit && limit >= total ? limit - total : null,
-  overBudgetBy: limit && total > limit ? total - limit : null,
-}),
+      totals,
+      total,
+      budget: limit,
+      leftToSpend: limit && limit >= total ? limit - total : null,
+      overBudgetBy: limit && total > limit ? total - limit : null,
+    }),
     config: {
       systemInstruction: `You help students and working people in India understand their spending this month.
 Use only the numbers given, in rupees. Do not calculate new figures or invent any.
+If overBudgetBy has a value, say the user is over budget by that amount. Never show negative numbers. A null value means it does not apply.
 summary: 2 short sentences. tips: exactly 3 short, practical saving tips. No investment advice.`,
       responseMimeType: "application/json",
       responseJsonSchema: schema,
