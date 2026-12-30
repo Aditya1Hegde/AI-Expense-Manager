@@ -1,3 +1,17 @@
-body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; }
-main { max-width: 480px; margin: auto; }
-input, select, button { display: block; width: 100%; box-sizing: border-box; padding: 10px; margin: 6px 0 12px; font: inherit; }
+:root { color-scheme: light; }
+body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; background: #f4f6f8; color: #1f2933; }
+main { max-width: 480px; margin: auto; overflow-wrap: anywhere; }
+h1 { font-size: 1.7rem; }
+
+input, select, button {
+  display: block; width: 100%; box-sizing: border-box;
+  padding: 10px; margin: 6px 0 12px; font: inherit;
+  border: 1px solid #c3cad3; border-radius: 8px; background: white;
+}
+button { background: #2563eb; border-color: #2563eb; color: white; cursor: pointer; }
+button:disabled { opacity: 0.6; cursor: wait; }
+[role="alert"] { color: #b91c1c; }
+
+ul { padding: 0; list-style: none; }
+li { background: white; border-radius: 8px; padding: 10px; margin-bottom: 8px; }
+li button { display: inline-block; width: auto; margin: 8px 0 0 10px; padding: 4px 14px; font-size: 0.9rem; }
