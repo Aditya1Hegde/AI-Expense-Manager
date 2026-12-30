@@ -33,8 +33,12 @@ export async function getInsights(expenses, budget) {
   const response = await ai.models.generateContent({
     model: MODEL,
     contents: JSON.stringify({
-      totals, total, budget: limit, remaining: limit ? limit - total : null,
-    }),
+  totals,
+  total,
+  budget: limit,
+  leftToSpend: limit && limit >= total ? limit - total : null,
+  overBudgetBy: limit && total > limit ? total - limit : null,
+}),
     config: {
       systemInstruction: `You help students and working people in India understand their spending this month.
 Use only the numbers given, in rupees. Do not calculate new figures or invent any.
